@@ -7,8 +7,14 @@ confirms it is fixed**.
 > when they phone in). The system checks whether it is **Warranty, AMC or Paid**. A coordinator assigns
 > a technician, the technician fixes it, and the ticket **closes only when the client says it works**.
 
-Built with **Django + Django REST Framework** (backend), **React + Vite** (frontend) and **SQLite**
-(database). It runs on your own computer at **http://127.0.0.1:8000**.
+It runs on your own computer at **http://127.0.0.1:8000**. No internet services or accounts are needed.
+
+| Part | Technology |
+|---|---|
+| Backend | Python, **Django 5.2 (LTS)**, Django REST Framework (token login) |
+| Frontend | **React 19**, React Router 7, Vite 7, plain CSS |
+| Database | **SQLite**: a single file, `db.sqlite3`, in the project folder |
+| Static files | Django + WhiteNoise serve the built React app, so only one server runs |
 
 ---
 
@@ -55,7 +61,18 @@ New clients can also **create their own account** with the "Create an account" l
 | Tool | Version | Check with |
 |---|---|---|
 | Python | 3.12 or newer | `python --version` |
-| Node.js | 20 or newer (includes npm). **Only needed if you change the React code**: the built app is already in `frontend/dist`. | `node --version` |
+| Node.js | 20.19 or newer (includes npm). **Only needed if you change the React code**: the built app is already in `frontend/dist`. | `node --version` |
+| Git | any (only to download the code) | `git --version` |
+
+### Get the code
+
+```powershell
+git clone https://github.com/MokshGala/Customer-complaint.git
+cd Customer-complaint
+```
+
+(Or on GitHub click **Code → Download ZIP** and unzip it.) This folder, the one containing `manage.py`,
+is "the project folder" in every step below.
 
 ### Steps (Windows PowerShell)
 
@@ -89,7 +106,7 @@ Stop the server with **Ctrl + C**.
 
 1. **File → Open Folder…** and pick the project folder (the one containing `manage.py`).
 2. **Terminal → New Terminal** (or <kbd>Ctrl</kbd> + <kbd>`</kbd>). Check the terminal panel says **powershell**
-   and the prompt ends in the project folder, e.g. `PS C:\...\service_complaints>`.
+   and the prompt ends in the project folder (the one containing `manage.py`).
 3. **First time only**, run:
    ```powershell
    python -m venv .venv
@@ -115,8 +132,8 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py seed_demo
-cd frontend && npm install && npm run build && cd ..
 .venv/bin/python manage.py runserver
+# only if you changed React code:  cd frontend && npm install && npm run build && cd ..
 ```
 
 ### Optional: developer mode with instant reload
@@ -138,12 +155,14 @@ Then open **http://localhost:5173** (Vite forwards `/api` calls to Django on por
 
 ## 3. Where the data is stored
 
-| Where the app runs | Database | Where the data actually is |
-|---|---|---|
-| **Your computer** (default) | **SQLite** | One file: **`db.sqlite3`** in the project folder, next to `manage.py`. Created by `migrate`. Delete it and run `migrate` + `seed_demo` to start fresh. |
+The app uses **SQLite**. All data is in one file, **`db.sqlite3`**, in the project folder next to `manage.py`.
 
-The database is set in `config/settings.py`. `db.sqlite3` is not uploaded to GitHub (it is in `.gitignore`),
-so every computer that runs the app has its own data.
+- `migrate` creates the file and its tables; `seed_demo` fills it with the demo data.
+- Everything you do in the app (new accounts, complaints, visits) is saved there straight away and is
+  still there after you stop and restart the server.
+- To start fresh: `.venv\Scripts\python manage.py seed_demo --reset` (or delete the file and run `migrate` + `seed_demo`).
+- `db.sqlite3` is **not** uploaded to GitHub (it is in `.gitignore`), so every computer has its own data.
+- The database is configured in `config/settings.py`.
 
 **What is stored:**
 
@@ -221,10 +240,12 @@ status change, role permissions, sign-up, contracts, the demo data, and bad or c
 
 ```
 New ──► Assigned ──► In Progress ──► Fixed ──► Closed
-                                       │
-                                       └──► Reopened ──► (assigned again)
+                                       │         │
+                                       │         └──► Reopened (problem came back; marked Repeat)
+                                       └──► Reopened (client says "still broken") ──► assigned again
 
-Also: On Hold (waiting for the client) · Cancelled (duplicate, withdrawn, refused charge)
+On Hold:   from New / Assigned / In Progress / Reopened (e.g. client not home) ──► assigned again or closed
+Cancelled: from New / Assigned / Reopened / On Hold (duplicate, withdrawn, refused charge). Final.
 ```
 
 | Step | Who | What happens | Status after |
@@ -247,6 +268,15 @@ Also: On Hold (waiting for the client) · Cancelled (duplicate, withdrawn, refus
 7. Only the **client's "Yes"** (or the coordinator, after calling the client) closes a ticket.
 8. **Overdue** = due date passed and not Fixed, Closed or Cancelled. Shown with a red badge.
 9. Only valid status changes are allowed, and **every change is written to the history**.
+
+### Security
+
+- Passwords are stored hashed (Django's default PBKDF2), never in plain text.
+- After login the browser keeps a token; every API call checks it and the user's **role**.
+- Every permission check is on the server (in `tickets/services.py`); hiding a button is never the only protection.
+- Login and sign-up allow at most **20 attempts a minute** from one address.
+- Sign-up cannot take over a client record staff already created with that email (there is no email verification in v1).
+- If two people act on the same ticket at once, the second change is refused with "Reload and try again".
 
 ### Who can see what
 
@@ -282,15 +312,17 @@ All from the project folder (Windows paths shown; on macOS/Linux use `.venv/bin/
 
 | Problem | Fix |
 |---|---|
-| Page says **"Frontend not built"** | Run `npm install` and `npm run build` in `frontend`, then **restart** `runserver`. |
+| Page says **"Frontend not built"** | The `frontend/dist` folder is missing. Run `npm install` and `npm run build` in `frontend`, then **restart** `runserver`. |
+| `.venv\Scripts\python` is **not recognized** | The Python environment isn't created yet: run the "first time only" commands in section 2. Also check the terminal is in the project folder. |
+| PowerShell says **running scripts is disabled** | You don't need to activate the environment: use the `.venv\Scripts\python ...` commands exactly as written. |
 | **"Wrong email or password"** with a demo login | Demo data is missing. Run `.venv\Scripts\python manage.py seed_demo --reset`. |
 | `seed_demo` says **"There is already data"** | Use `seed_demo --reset` (this wipes all data, including accounts you created). |
 | **"Error: That port is already in use"** | Another server is running. Stop it with Ctrl + C, or use `runserver 8080`. |
 | `python` not found | Install Python 3.12+ from python.org and tick **"Add python.exe to PATH"**. |
-| `npm` not found | Install Node.js 20+ from nodejs.org. |
+| `npm` not found | Install Node.js 20.19+ from nodejs.org (only needed to change React code). |
 | Changes to React code don't show | Run `npm run build` again, then hard-refresh the browser (Ctrl + Shift + R). |
 | Logged in as the wrong role | Click **Log out** (top right). |
-| **"Too many requests"** on login | More than 20 tries in a minute. Wait a minute. |
+| **"Request was throttled"** on login or sign-up | More than 20 tries in a minute from your computer. Wait a minute and try again. |
 
 ---
 
@@ -300,7 +332,8 @@ All from the project folder (Windows paths shown; on macOS/Linux use `.venv/bin/
 service_complaints/
 ├── manage.py
 ├── requirements.txt          Python packages (exact versions)
-├── .env.example              Settings template (copy to .env)
+├── .env.example              Optional settings template (copy to .env)
+├── db.sqlite3                The database (created by migrate; not on GitHub)
 ├── config/                   Django project: settings.py, urls.py, wsgi.py
 ├── accounts/                 Logins: custom User (email + role), login/sign-up API, demo accounts
 │   ├── models.py             User with role: client / coordinator / technician / manager
@@ -312,15 +345,17 @@ service_complaints/
 │   ├── services.py           ALL business rules (coverage, due dates, status changes, ...)
 │   ├── views.py, urls.py     JSON API (thin: calls services.py)
 │   ├── serializers.py        JSON shapes
-│   ├── tests.py              47 automated tests
+│   ├── tests.py              52 automated tests
 │   └── management/commands/seed_demo.py   Demo data
 └── frontend/                 React app (Vite)
     ├── src/pages/            One file per screen (Login, Signup, MyTickets, NewComplaint,
     │                         TicketDetail, Inbox, Assign, Clients, ClientDetail, MyVisits,
     │                         VisitForm, Dashboard)
     ├── src/components/       Layout, badges, ticket list, forms
+    ├── src/api.js, auth.jsx  API calls with the login token · login state
+    ├── src/dates.js          Today's date in the user's time zone
     ├── src/styles.css        All styling (theme colours as CSS variables)
-    └── dist/                 Built app served by Django (created by npm run build)
+    └── dist/                 Built app served by Django (created by npm run build; kept on GitHub)
 ```
 
 **Design colours** (in `frontend/src/styles.css`): `--cream #fef9e1` background, `--beige #e5d0ac`
@@ -344,7 +379,7 @@ JSON over HTTP. After logging in, send the token as `Authorization: Token <key>`
 | POST | `/api/tickets/<id>/start/` · `visit/` | assigned technician | Start work · record visit (→ Fixed) |
 | POST | `/api/tickets/<id>/hold/` | coordinator, technician | On hold with reason |
 | POST | `/api/tickets/<id>/confirm/` | the ticket's client | `{"working": true/false}` |
-| GET / POST | `/api/systems/` | client | Own systems / add one |
+| GET / POST | `/api/systems/` | client; staff can list (`?client=<id>`) | Own systems / add one |
 | GET | `/api/clients/` · `/api/clients/<id>/` | staff | Clients with today's coverage |
 | POST | `/api/clients/<id>/contracts/` · `/api/clients/<id>/systems/` | coordinator | Add Warranty/AMC · add system |
 | DELETE | `/api/contracts/<id>/` | coordinator | Remove a contract entered by mistake |
