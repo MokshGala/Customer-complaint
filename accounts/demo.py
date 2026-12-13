@@ -1,5 +1,5 @@
-"""The demo logins, in one place: used by `seed_demo` and shown on the login page
-(only when DEMO_MODE is on)."""
+"""The demo logins, in one place: created by `seed_demo` and listed in the README.
+They are not shown in the app."""
 
 DEMO_PASSWORD = "demo1234"
 

@@ -32,7 +32,7 @@ locally / Neon Postgres online**.
 
 **Password for every demo account: `demo1234`**
 
-The login page also lists these accounts: click one to sign in instantly.
+Type the email and password on the login page. (The demo accounts are listed only here, not in the app.)
 
 | Role | Email | What this person does |
 |---|---|---|
@@ -81,7 +81,7 @@ cd ..
 .venv\Scripts\python manage.py runserver
 ```
 
-Now open **http://127.0.0.1:8000** in your browser and click any demo login.
+Now open **http://127.0.0.1:8000** in your browser and sign in with any demo login from section 1.
 Stop the server with **Ctrl + C**.
 
 > **Next time** you only need step 4. Re-run step 3 only if you change frontend code.
@@ -282,12 +282,11 @@ Remove-Item Env:DATABASE_URL
    | `DATABASE_URL` | your Neon connection string (the **pooled** one, host contains `-pooler`) |
    | `SECRET_KEY` | any long random text, 50+ characters. Make one with `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
    | `DEBUG` | `False` |
-   | `DEMO_MODE` | `True` (shows the demo logins on the login page) |
 
 4. Click **Deploy**. Your app will be at `https://<project-name>.vercel.app`.
    The admin is at `https://<project-name>.vercel.app/admin/`.
 
-**Check it:** open the address, click a demo login, and open `/admin/`. If something fails, open the
+**Check it:** open the address, sign in with a demo login, and open `/admin/`. If something fails, open the
 deployment in Vercel → **Logs**: Python errors are printed there.
 
 **After changing code:** run `npm run build` in `frontend`, commit, and push. Vercel redeploys automatically.
@@ -350,7 +349,7 @@ service_complaints/
 ├── accounts/                 Logins: custom User (email + role), login/sign-up API, demo accounts
 │   ├── models.py             User with role: client / coordinator / technician / manager
 │   ├── services.py           Client sign-up rules
-│   ├── demo.py               The demo login list
+│   ├── demo.py               The demo accounts created by seed_demo
 │   └── views.py              /api/auth/... endpoints
 ├── tickets/                  Complaints
 │   ├── models.py             Client, System, Contract, Ticket, Visit, TicketHistory
@@ -382,7 +381,6 @@ JSON over HTTP. After logging in, send the token as `Authorization: Token <key>`
 | POST | `/api/auth/login/` | anyone | Email + password → token |
 | POST | `/api/auth/signup/` | anyone | New client account |
 | POST | `/api/auth/logout/` · GET `/api/auth/me/` | logged in | Log out · current user |
-| GET | `/api/auth/demo/` | anyone | Demo logins (only when `DEMO_MODE=True`) |
 | GET / POST | `/api/tickets/` | by role | List (filters: `status`, `coverage`, `priority`, `overdue`, `repeat`, `open`, `q`) / report |
 | POST | `/api/tickets/check/` | client, coordinator | Coverage + duplicate/repeat check before submitting |
 | GET | `/api/tickets/<id>/` | by role | Ticket with visits and history |

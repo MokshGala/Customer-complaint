@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
@@ -7,7 +6,6 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from .demo import DEMO_ACCOUNTS, DEMO_PASSWORD
 from .models import User
 from .services import SignupError, register_client
 
@@ -76,21 +74,3 @@ def signup(request):
 
 
 signup.cls.throttle_scope = "auth"
-
-
-@api_view(["GET"])
-@authentication_classes([])
-@permission_classes([AllowAny])
-def demo_accounts(request):
-    """Demo logins for the login page. Empty unless DEMO_MODE is on and they exist."""
-    if not settings.DEMO_MODE:
-        return Response({"enabled": False, "accounts": []})
-    existing = set(User.objects.filter(email__in=[a[0] for a in DEMO_ACCOUNTS]).values_list("email", flat=True))
-    return Response({
-        "enabled": True,
-        "password": DEMO_PASSWORD,
-        "accounts": [
-            {"email": e, "name": n, "role": r, "hint": h}
-            for e, n, r, h in DEMO_ACCOUNTS if e in existing
-        ],
-    })

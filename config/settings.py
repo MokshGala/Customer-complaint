@@ -145,9 +145,6 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS"
 if ON_VERCEL:
     CSRF_TRUSTED_ORIGINS.append("https://*.vercel.app")  # needed for the /admin/ login form
 
-# Show the demo logins on the login page. On by default because this build is a demo;
-# set DEMO_MODE=False for real use.
-DEMO_MODE = os.environ.get("DEMO_MODE", "True").lower() == "true"
 
 if "test" in sys.argv:
     # Fast hashing keeps the test suite quick; never used outside tests.

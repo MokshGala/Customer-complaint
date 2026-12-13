@@ -393,17 +393,14 @@ class DemoTests(TestCase):
         call_command("seed_demo", "--reset", stdout=StringIO())
         self.assertEqual(Ticket.objects.count(), 8)
         self.assertEqual(Ticket.objects.order_by("id").first().ticket_no, "SC-0001")
-        r = APIClient().get("/api/auth/demo/")
-        emails = [a["email"] for a in r.json()["accounts"]]
-        self.assertEqual(len(emails), 8)
-        for email in emails:
+        from accounts.demo import DEMO_ACCOUNTS
+        for email, *_ in DEMO_ACCOUNTS:
             r = APIClient().post("/api/auth/login/", {"email": email, "password": "demo1234"}, format="json")
             self.assertEqual(r.status_code, 200, email)
         self.assertTrue(User.objects.get(email="admin@demo.com").is_superuser)
 
-    def test_demo_list_hidden_when_off(self):
-        with self.settings(DEMO_MODE=False):
-            self.assertEqual(APIClient().get("/api/auth/demo/").json()["accounts"], [])
+    def test_demo_list_is_not_public(self):
+        self.assertEqual(APIClient().get("/api/auth/demo/").status_code, 404)
 
 
 class HardeningTests(Base):
@@ -412,7 +409,6 @@ class HardeningTests(Base):
         api.credentials(HTTP_AUTHORIZATION="Token not-a-real-token")
         r = api.post("/api/auth/login/", {"email": "coord@x.com", "password": "pass1234"}, format="json")
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(api.get("/api/auth/demo/").status_code, 200)
 
     def test_email_is_stored_lowercase_and_login_ignores_case(self):
         u = User(email="Mixed.Case@Example.COM", name="M", role="coordinator")

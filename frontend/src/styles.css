@@ -251,15 +251,6 @@ table.simple td, table.simple th { padding: 0.5rem 0.6rem; }
 .btn-link.inline { padding: 0; font: inherit; cursor: pointer; }
 .page-head .badges .btn { margin-left: 0.4rem; }
 
-/* ---------- demo logins on the login page ---------- */
-.login-wrap { grid-auto-flow: row; gap: 1rem; align-content: center; }
-.demo-card { width: 100%; max-width: 520px; margin: 0; }
-.demo-card h2 { margin: 0 0 0.2rem; }
-.demo-list { list-style: none; padding: 0; margin: 0.6rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.demo-row { width: 100%; display: flex; gap: 0.7rem; align-items: center; text-align: left; font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--beige); border-radius: 10px; padding: 0.55rem 0.7rem; cursor: pointer; }
-.demo-row:hover:not(:disabled) { border-color: var(--red); background: #fff6f1; }
-.demo-main { display: flex; flex-direction: column; min-width: 0; }
-.demo-role { flex: none; width: 92px; text-align: center; text-transform: capitalize; font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 0.2rem 0; background: var(--beige); color: var(--maroon); }
 .role-admin { background: var(--maroon); color: var(--cream); }
 .role-coordinator { background: var(--red); color: #fff; }
 .role-client { background: #e3eedf; color: var(--ok); }
