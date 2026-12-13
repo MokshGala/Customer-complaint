@@ -11,5 +11,5 @@ staticfiles/
 # Node
 frontend/node_modules/
 
-# NOTE: frontend/dist is committed on purpose: Vercel serves this built app
-# through Django. Rebuild it (npm run build) before every push.
+# NOTE: frontend/dist is committed on purpose, so the app runs without
+# building the frontend first. Rebuild it (npm run build) after changing frontend code.

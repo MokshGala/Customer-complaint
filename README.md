@@ -7,8 +7,8 @@ confirms it is fixed**.
 > when they phone in). The system checks whether it is **Warranty, AMC or Paid**. A coordinator assigns
 > a technician, the technician fixes it, and the ticket **closes only when the client says it works**.
 
-Built with **Django + Django REST Framework** (backend), **React + Vite** (frontend) and **SQLite
-locally / Neon Postgres online**.
+Built with **Django + Django REST Framework** (backend), **React + Vite** (frontend) and **SQLite**
+(database). It runs on your own computer at **http://127.0.0.1:8000**.
 
 ---
 
@@ -19,12 +19,11 @@ locally / Neon Postgres online**.
 3. [Where the data is stored](#3-where-the-data-is-stored)
 4. [What to test: a 10-minute tour](#4-what-to-test-a-10-minute-tour)
 5. [How the app works](#5-how-the-app-works)
-6. [Deploy online on Vercel](#6-deploy-online-on-vercel)
-7. [Useful commands](#7-useful-commands)
-8. [Troubleshooting](#8-troubleshooting)
-9. [Project structure](#9-project-structure)
-10. [API reference](#10-api-reference)
-11. [Scope: what is in v1 and what is not](#11-scope-what-is-in-v1-and-what-is-not)
+6. [Useful commands](#6-useful-commands)
+7. [Troubleshooting](#7-troubleshooting)
+8. [Project structure](#8-project-structure)
+9. [API reference](#9-api-reference)
+10. [Scope: what is in v1 and what is not](#10-scope-what-is-in-v1-and-what-is-not)
 
 ---
 
@@ -56,7 +55,7 @@ New clients can also **create their own account** with the "Create an account" l
 | Tool | Version | Check with |
 |---|---|---|
 | Python | 3.12 or newer | `python --version` |
-| Node.js | 20 or newer (includes npm) | `node --version` |
+| Node.js | 20 or newer (includes npm). **Only needed if you change the React code**: the built app is already in `frontend/dist`. | `node --version` |
 
 ### Steps (Windows PowerShell)
 
@@ -71,7 +70,7 @@ python -m venv .venv
 .venv\Scripts\python manage.py migrate
 .venv\Scripts\python manage.py seed_demo
 
-# 3. Build the React frontend
+# 3. (Only if you changed React code) rebuild the frontend
 cd frontend
 npm install
 npm run build
@@ -85,6 +84,27 @@ Now open **http://127.0.0.1:8000** in your browser and sign in with any demo log
 Stop the server with **Ctrl + C**.
 
 > **Next time** you only need step 4. Re-run step 3 only if you change frontend code.
+
+### Steps in VS Code
+
+1. **File → Open Folder…** and pick the project folder (the one containing `manage.py`).
+2. **Terminal → New Terminal** (or <kbd>Ctrl</kbd> + <kbd>`</kbd>). Check the terminal panel says **powershell**
+   and the prompt ends in the project folder, e.g. `PS C:\...\service_complaints>`.
+3. **First time only**, run:
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\python -m pip install -r requirements.txt
+   .venv\Scripts\python manage.py migrate
+   .venv\Scripts\python manage.py seed_demo
+   ```
+4. **Every time**, start the app:
+   ```powershell
+   .venv\Scripts\python manage.py runserver
+   ```
+5. <kbd>Ctrl</kbd> + click **http://127.0.0.1:8000/** in the terminal output (or type it in your browser) and sign in.
+6. To stop: click in the terminal and press <kbd>Ctrl</kbd> + <kbd>C</kbd>.
+
+If VS Code asks *"select the new environment (.venv)?"*, click **Yes** (or ignore it; the commands above work either way).
 
 ### Steps (macOS / Linux)
 
@@ -121,10 +141,9 @@ Then open **http://localhost:5173** (Vite forwards `/api` calls to Django on por
 | Where the app runs | Database | Where the data actually is |
 |---|---|---|
 | **Your computer** (default) | **SQLite** | One file: **`db.sqlite3`** in the project folder, next to `manage.py`. Created by `migrate`. Delete it and run `migrate` + `seed_demo` to start fresh. |
-| **Vercel** (online) | **Neon Postgres** | A free cloud Postgres database at [neon.tech](https://neon.tech). The app connects using the `DATABASE_URL` setting. |
 
-How the app chooses: if a `DATABASE_URL` is set (in a `.env` file or the hosting dashboard) it uses
-that database; otherwise it uses `db.sqlite3`. This logic is in `config/settings.py`.
+The database is set in `config/settings.py`. `db.sqlite3` is not uploaded to GitHub (it is in `.gitignore`),
+so every computer that runs the app has its own data.
 
 **What is stored:**
 
@@ -244,67 +263,7 @@ Also: On Hold (waiting for the client) · Cancelled (duplicate, withdrawn, refus
 
 ---
 
-## 6. Deploy online on Vercel
-
-Vercel runs the Django app as a serverless function. Django serves the API, the React app and the
-admin from the same address. Vercel has no permanent disk, so the data lives in **Neon Postgres**.
-
-### Step 1: create the database (Neon, free)
-1. Sign up at **https://neon.tech** and create a project (pick a region near your users, e.g. Singapore for India).
-2. Click **Connect** and copy the connection string. It looks like
-   `postgresql://USER:PASSWORD@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
-
-### Step 2: create the tables and demo data in Neon (from your computer)
-Open PowerShell in the project folder and point **this window only** at Neon (nothing is saved to a file,
-so your laptop keeps using its local SQLite database afterwards):
-```powershell
-$env:DATABASE_URL = "<your Neon connection string>"
-.venv\Scripts\python manage.py migrate
-.venv\Scripts\python manage.py seed_demo
-Remove-Item Env:DATABASE_URL
-```
-`seed_demo` prints `Demo data ready: 8 tickets.` Run it **once**; to start the demo over later, use
-`seed_demo --reset` the same way (this wipes everything in Neon, including accounts people created).
-
-### Step 3: put the code on GitHub
-1. Make sure the frontend is built: `cd frontend`, then `npm run build`, then `cd ..`.
-   The `frontend/dist` folder **is committed on purpose**: it is what Vercel serves.
-2. Commit and push. `.env`, `.venv` and `db.sqlite3` are ignored automatically.
-
-### Step 4: deploy on Vercel
-1. Sign in at **https://vercel.com** (sign in with GitHub), click **Add New → Project**, and import the repository.
-2. **Framework Preset:** `Other`. **Root Directory:** leave it as the repository root (`./`), the folder
-   with `manage.py` and `vercel.json`. Leave the build and output settings empty: `vercel.json` handles them.
-3. Under **Environment Variables**, add:
-
-   | Name | Value |
-   |---|---|
-   | `DATABASE_URL` | your Neon connection string (the **pooled** one, host contains `-pooler`) |
-   | `SECRET_KEY` | any long random text, 50+ characters. Make one with `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
-   | `DEBUG` | `False` |
-
-4. Click **Deploy**. Your app will be at `https://<project-name>.vercel.app`.
-   The admin is at `https://<project-name>.vercel.app/admin/`.
-
-**Check it:** open the address, sign in with a demo login, and open `/admin/`. If something fails, open the
-deployment in Vercel → **Logs**: Python errors are printed there.
-
-**After changing code:** run `npm run build` in `frontend`, commit, and push. Vercel redeploys automatically.
-**After changing models:** run `migrate` against Neon from your computer (Step 2).
-**Using your own domain:** add it in Vercel, and add it to an `ALLOWED_HOSTS` environment variable
-(e.g. `complaints.example.com`) and to `CSRF_TRUSTED_ORIGINS` (e.g. `https://complaints.example.com`).
-
-What the code already does for Vercel: `vercel.json` sends every request to Django (`config/wsgi.py`);
-settings detect Vercel and then turn `DEBUG` off, allow `*.vercel.app`, require `DATABASE_URL` and
-`SECRET_KEY`, and open a fresh database connection per request (right for serverless and Neon's pooler).
-WhiteNoise serves the React app and admin styles, so no `collectstatic` step is needed. Login and
-sign-up are limited to 20 attempts a minute per address.
-
-> This was checked locally in Vercel-like production mode, but not on a live Vercel account.
-
----
-
-## 7. Useful commands
+## 6. Useful commands
 
 All from the project folder (Windows paths shown; on macOS/Linux use `.venv/bin/python`).
 
@@ -319,7 +278,7 @@ All from the project folder (Windows paths shown; on macOS/Linux use `.venv/bin/
 
 ---
 
-## 8. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -331,19 +290,16 @@ All from the project folder (Windows paths shown; on macOS/Linux use `.venv/bin/
 | `npm` not found | Install Node.js 20+ from nodejs.org. |
 | Changes to React code don't show | Run `npm run build` again, then hard-refresh the browser (Ctrl + Shift + R). |
 | Logged in as the wrong role | Click **Log out** (top right). |
-| Vercel: **500 / ImproperlyConfigured** in the logs | `DATABASE_URL` or `SECRET_KEY` is missing in Vercel → Settings → Environment Variables. Add it, then **Redeploy**. |
-| Vercel: login says **"Wrong email or password"** | Neon has no demo data yet: run Step 2 of section 6. |
 | **"Too many requests"** on login | More than 20 tries in a minute. Wait a minute. |
 
 ---
 
-## 9. Project structure
+## 8. Project structure
 
 ```
 service_complaints/
 ├── manage.py
 ├── requirements.txt          Python packages (exact versions)
-├── vercel.json               Vercel deployment config
 ├── .env.example              Settings template (copy to .env)
 ├── config/                   Django project: settings.py, urls.py, wsgi.py
 ├── accounts/                 Logins: custom User (email + role), login/sign-up API, demo accounts
@@ -372,7 +328,7 @@ cards and borders, `--red #a31d1d` buttons and Urgent, `--maroon #6d2323` top ba
 
 ---
 
-## 10. API reference
+## 9. API reference
 
 JSON over HTTP. After logging in, send the token as `Authorization: Token <key>`.
 
@@ -396,7 +352,7 @@ JSON over HTTP. After logging in, send the token as `Authorization: Token <key>`
 
 ---
 
-## 11. Scope: what is in v1 and what is not
+## 10. Scope: what is in v1 and what is not
 
 **In v1:** email login and client sign-up; complaint form (client or staff); automatic Warranty / AMC / Paid
 check; coordinator assigns technician and visit date; technician records the visit; Fixed → client confirms
