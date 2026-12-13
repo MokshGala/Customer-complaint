@@ -1,0 +1,15 @@
+# Secrets and local data
+.env
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+staticfiles/
+
+# Node
+frontend/node_modules/
+
+# NOTE: frontend/dist is committed on purpose: Vercel serves this built app
+# through Django. Rebuild it (npm run build) before every push.
